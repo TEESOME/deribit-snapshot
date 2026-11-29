@@ -504,3 +504,83 @@ try:
     tsmom_signal(now)
 except BaseException as e:
     print("tsmom_signal failed:", repr(e))
+
+# ---------- DXY < SMA26 — สัญญาณจังหวะซื้อ BTC เพื่อถือยาว (เพิ่ม 29 พ.ย. 2026; เปลี่ยนเป็นเช็กรายวัน 29 พ.ย. 2026) ----------
+# บันทึก data/dxy_signal.csv (1 แถวต่อวัน) + data/dxy_latest.json
+# กฎ (protocol "BTC Buy & Hold"): ทุกวันใช้ราคาปิด DXY รายวันล่าสุดที่ปิดแล้ว เทียบ SMA26 สัปดาห์
+#   (SMA26 = ราคาปิดวันศุกร์ 25 สัปดาห์ก่อนสัปดาห์นี้ + ราคาปิดรายวันล่าสุด) — ต่ำกว่า → HOLD = ซื้อ BTC ถือยาวได้ภายในวันนั้น; ไม่ต่ำกว่า → WAIT
+#   new_buy_signal = 1 เมื่อวันนี้ HOLD และวันทำการก่อนหน้าเป็น WAIT. weekly_signal = แบบเดิมใน backtest (ราคาปิดวันศุกร์) ไว้อ้างอิง
+# แหล่ง: Yahoo Finance DX-Y.NYB (เหมือน backtest); ใช้เฉพาะแท่งรายวันที่วันที่ < วันนี้ (UTC) = แท่งที่ปิดแล้ว
+def _yahoo_daily(sym, rng="2y"):
+    import urllib.request as _u
+    for host in ("https://query1.finance.yahoo.com", "https://query2.finance.yahoo.com"):
+        try:
+            req = _u.Request(f"{host}/v8/finance/chart/{sym}?range={rng}&interval=1d", headers={"User-Agent": "Mozilla/5.0"})
+            with _u.urlopen(req, timeout=60) as r:
+                js = json.loads(r.read())
+            res = js["chart"]["result"][0]; off = res["meta"].get("gmtoffset", 0) or 0
+            out = []
+            for t, c in zip(res["timestamp"], res["indicators"]["quote"][0]["close"]):
+                if c is None: continue
+                out.append((datetime.fromtimestamp(t + off, tz=timezone.utc).date(), float(c)))
+            return out
+        except Exception as e:
+            print("yahoo:", host, sym, repr(e))
+    return None
+
+def dxy_signal(now):
+    from datetime import timedelta
+    raw = _yahoo_daily("DX-Y.NYB")
+    if not raw:
+        print("dxy_signal: no data"); return
+    today = now.date()
+    live = raw[-1] if raw[-1][0] >= today else None          # แท่งวันนี้ที่ยังไม่ปิด (ไว้แสดงเท่านั้น)
+    bars = [b for b in raw if b[0] < today]
+    if len(bars) < 200:
+        print("dxy_signal: bars", len(bars)); return
+    fri_of = lambda d: d + timedelta(days=4 - d.weekday()) if d.weekday() <= 4 else d - timedelta(days=d.weekday() - 4)
+    wk = {}
+    for d, c in bars: wk[fri_of(d)] = c                      # ราคาปิดสุดท้ายของแต่ละสัปดาห์
+    def daily_at(k):                                         # สัญญาณของแท่งรายวัน index k
+        d, c = bars[k]; f = fri_of(d)
+        prior = [wk[x] for x in sorted(wk) if x < f][-25:]
+        if len(prior) < 25: return None
+        sma = (sum(prior) + c) / 26
+        return d, c, sma, ("HOLD" if c < sma else "WAIT")
+    k = len(bars) - 1
+    d, c, sma, sig = daily_at(k); prev = daily_at(k - 1)[3]
+    n = 0
+    for j in range(k, max(k - 400, 0), -1):
+        x = daily_at(j)
+        if x and x[3] == sig: n += 1
+        else: break
+    # อ้างอิงแบบรายสัปดาห์ (ราคาปิดวันศุกร์ที่ผ่านไปแล้ว)
+    done = [f for f in sorted(wk) if f < today and f <= bars[-1][0]]
+    wc = [wk[f] for f in done]; wsma = sum(wc[-26:]) / 26
+    cur_f = fri_of(d); past = [wk[f] for f in sorted(wk) if f < cur_f]
+    chg13 = (c / past[-13] - 1) * 100 if len(past) >= 13 else None
+    row = dict(date=now.strftime("%Y-%m-%d"), time_utc=now.strftime("%H:%M"), source="yahoo DX-Y.NYB",
+               bar_date=d.isoformat(), dxy_close=round(c, 3), sma26w=round(sma, 3), dist_pct=round((c / sma - 1) * 100, 2),
+               chg13w_pct=round(chg13, 2) if chg13 is not None else "", signal=sig, prev_signal=prev, days_in_state=n,
+               new_buy_signal=int(sig == "HOLD" and prev == "WAIT"), new_wait_signal=int(sig == "WAIT" and prev == "HOLD"),
+               weekly_week_end=done[-1].isoformat(), weekly_close=round(wc[-1], 3), weekly_sma26=round(wsma, 3),
+               weekly_signal="HOLD" if wc[-1] < wsma else "WAIT",
+               live_date=live[0].isoformat() if live else "", live_price=round(live[1], 3) if live else "")
+    new = not os.path.exists("data/dxy_signal.csv")
+    if not new:
+        with open("data/dxy_signal.csv", newline="") as f: old_fields = next(csv.reader(f), [])
+        if old_fields != list(row):                          # คอลัมน์เปลี่ยน → เก็บไฟล์เก่าแยก แล้วเริ่มไฟล์ใหม่
+            os.replace("data/dxy_signal.csv", "data/dxy_signal_v1.csv"); new = True
+    with open("data/dxy_signal.csv", "a", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=list(row))
+        if new: w.writeheader()
+        w.writerow(row)
+    with open("data/dxy_latest.json", "w") as f:
+        json.dump(dict(updated_utc=now.strftime("%Y-%m-%d %H:%M"), **row), f, ensure_ascii=False, indent=1)
+    print(f"dxy_signal: {d} DXY {c:.2f} vs SMA26w {sma:.2f} ({row['dist_pct']:+.2f}%) → {sig} ({n} วันทำการ)"
+          f"{' 🟡 NEW BUY' if row['new_buy_signal'] else ''}; weekly {row['weekly_signal']} ({row['weekly_week_end']})")
+
+try:
+    dxy_signal(now)
+except BaseException as e:
+    print("dxy_signal failed:", repr(e))
