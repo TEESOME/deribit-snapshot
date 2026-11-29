@@ -120,6 +120,19 @@ def _bybit_puts():
     # รายชื่อ put BTC บน Bybit (ที่ T เทรดจริง) → {expiry 'YYYY-MM-DD': {strike: dict(mark, bid, ask)}} (USD ต่อ 1 BTC)
     # ใช้ API สาธารณะ ไม่ต้องใช้ key; ถ้าเรียกไม่ได้ (เช่นบล็อก IP สหรัฐฯ) คืน None แล้วใช้ Deribit แทน
     import urllib.request as _u
+    # 1) ไฟล์ที่ n8n บน VPS ดึงจาก Bybit แล้ว commit ไว้ (GitHub Actions ในสหรัฐฯ เรียก Bybit ตรงไม่ได้) — ใช้ถ้าสดไม่เกิน 3 ชม.
+    try:
+        with open("data/bybit_puts.json") as f: doc = json.load(f)
+        age_h = (datetime.now(timezone.utc) - datetime.fromisoformat(doc["updated_utc"].replace("Z", "+00:00"))).total_seconds() / 3600
+        if age_h <= 3:
+            out = {e: {float(k): v for k, v in ks.items()} for e, ks in doc["expiries"].items()}
+            print(f"bybit: from n8n file ({doc.get('puts')} puts, {age_h:.1f} h old)")
+            return out
+        print(f"bybit: n8n file too old ({age_h:.1f} h) → try API")
+    except FileNotFoundError:
+        pass
+    except Exception as e:
+        print("bybit: n8n file error", repr(e))
     for host in ("https://api.bybit.com", "https://api.bytick.com"):
         try:
             req = _u.Request(f"{host}/v5/market/tickers?category=option&baseCoin=BTC", headers={"User-Agent": "Mozilla/5.0"})
