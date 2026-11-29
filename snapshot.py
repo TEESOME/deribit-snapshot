@@ -364,7 +364,7 @@ except BaseException as e:          # ห้ามทำให้ snapshot ห�
 #   data/grid_signal_latest.json  — ค่าล่าสุดสำหรับ scheduled task
 # ใช้ราคาปิดรายวัน BTCUSDT ของ Binance (แท่ง 00:00 UTC ที่ปิดแล้ว) ให้ตรงกับ backtest; ถ้าดึงไม่ได้ใช้ BTC-PERPETUAL ของ Deribit แทน
 # กฎ (protocol กลยุทธ์ตาม trend): เปิด grid เมื่อ EMA12 > EMA26 และราคาปิด > SMA200; EMA ตัดลงขณะเหนือ SMA200 → cut ทุกไม้;
-#   ราคาปิดหลุด SMA200 → หยุดซื้อ ถือไม้ไว้ (แช่ไม้); ระยะขั้น 1.5 × ATR14, ซื้อทันที 5 ไม้ + ตั้งด้านล่าง 5 ไม้
+#   ราคาปิดหลุด SMA200 → cut ทุกไม้ (29 พ.ย. 2026; เดิมแช่ไม้); ระยะขั้น 1.5 × ATR14, ซื้อทันที 5 ไม้ + ตั้งด้านล่าง 5 ไม้
 # สถานะ (mode) จำลองจากสัญญาณรายวันอย่างเดียว: off / grid / frozen — ไม่รู้ว่าไม้ที่แช่ขายหมดแล้วหรือยัง (T เช็กเองจากพอร์ต)
 GRID_ATR_MULT = 1.5
 GRID_LOT_USD = 500     # B = 5,000 ÷ 10 ไม้ (28 พ.ย. 2026; เดิม 1,000)
@@ -408,7 +408,7 @@ def grid_signal(now):
         up = e12[i] > e26[i]; up_prev = e12[i - 1] > e26[i - 1]
         above = c[i] > sma[i]; ok = up and above; ev = ""
         if mode == "grid":
-            if not above: mode = "frozen"; ev = "FREEZE"
+            if not above: mode = "off"; ev = "CUT_SMA200"          # 29 พ.ย. 2026: หลุด SMA200 → cut ทุกไม้ (เดิมแช่ไม้)
             elif up_prev and not up: mode = "off"; ev = "CUT"
         if mode in ("off", "frozen") and ok:
             ev = "ENTER" if mode == "off" else "REENTER"; mode = "grid"
@@ -422,6 +422,7 @@ def grid_signal(now):
     action = {"ENTER": "เข้า grid ได้แล้ว: ซื้อทันที 5 ไม้ + ตั้ง buy limit 5 ไม้",
               "REENTER": "กลับมาเปิด grid: ไม้ว่าง = 10 − ไม้ค้าง → ซื้อทันทีครึ่งหนึ่ง (ปัดลง) ที่เหลือตั้งด้านล่าง",
               "CUT": "cut loss ทุกไม้ (EMA12 ตัดลงใต้ EMA26 ขณะราคาเหนือ SMA200) แล้วยกเลิกคำสั่งทั้งหมด",
+              "CUT_SMA200": "cut loss ทุกไม้ (ราคาปิดหลุดใต้ SMA200) ที่ราคาเปิดวันถัดไป แล้วยกเลิกคำสั่งทั้งหมด",
               "FREEZE": "หยุดซื้อ / แช่ไม้: ยกเลิก buy limit ถือไม้ที่มี คงคำสั่งขายเดิม"}.get(ev) or \
              {"grid": "grid ทำงานต่อ ไม่ต้องทำอะไร",
               "frozen": "แช่ไม้ต่อ (ราคาใต้ SMA200) ไม่ซื้อเพิ่ม; EMA ตัดลงไม่ต้องทำอะไร",
