@@ -1,2 +1,3 @@
 date,time_utc,source,bar_date,dxy_close,sma26w,dist_pct,chg13w_pct,signal,prev_signal,days_in_state,new_buy_signal,new_wait_signal,weekly_week_end,weekly_close,weekly_sma26,weekly_signal,live_date,live_price
 2026-11-29,16:01,yahoo DX-Y.NYB,2026-11-27,104.01,101.101,2.88,4.61,WAIT,WAIT,52,0,0,2026-11-27,104.01,101.101,WAIT,,
+2026-11-29,16:30,yahoo DX-Y.NYB,2026-11-27,104.01,101.101,2.88,4.61,WAIT,WAIT,52,0,0,2026-11-27,104.01,101.101,WAIT,,
