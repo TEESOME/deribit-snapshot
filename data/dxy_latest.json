@@ -1,0 +1,22 @@
+{
+ "updated_utc": "2026-11-29 16:01",
+ "date": "2026-11-29",
+ "time_utc": "16:01",
+ "source": "yahoo DX-Y.NYB",
+ "bar_date": "2026-11-27",
+ "dxy_close": 104.01,
+ "sma26w": 101.101,
+ "dist_pct": 2.88,
+ "chg13w_pct": 4.61,
+ "signal": "WAIT",
+ "prev_signal": "WAIT",
+ "days_in_state": 52,
+ "new_buy_signal": 0,
+ "new_wait_signal": 0,
+ "weekly_week_end": "2026-11-27",
+ "weekly_close": 104.01,
+ "weekly_sma26": 101.101,
+ "weekly_signal": "WAIT",
+ "live_date": "",
+ "live_price": ""
+}
