@@ -1,13 +1,13 @@
 {
- "updated_utc": "2026-12-10 00:05",
+ "updated_utc": "2026-12-10 07:05",
  "date": "2026-12-10",
- "time_utc": "00:05",
+ "time_utc": "07:05",
  "source": "yahoo DX-Y.NYB",
  "bar_date": "2026-12-09",
- "dxy_close": 104.583,
- "sma26w": 101.478,
- "dist_pct": 3.06,
- "chg13w_pct": 5.15,
+ "dxy_close": 104.65,
+ "sma26w": 101.481,
+ "dist_pct": 3.12,
+ "chg13w_pct": 5.22,
  "signal": "WAIT",
  "prev_signal": "WAIT",
  "days_in_state": 60,
@@ -17,6 +17,6 @@
  "weekly_close": 104.9,
  "weekly_sma26": 101.288,
  "weekly_signal": "WAIT",
- "live_date": "",
- "live_price": ""
+ "live_date": "2026-12-10",
+ "live_price": 104.634
 }
