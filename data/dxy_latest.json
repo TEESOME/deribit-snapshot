@@ -1,6 +1,6 @@
 {
- "updated_utc": "2026-12-20 07:05",
- "date": "2026-12-20",
+ "updated_utc": "2026-12-21 07:05",
+ "date": "2026-12-21",
  "time_utc": "07:05",
  "source": "yahoo DX-Y.NYB",
  "bar_date": "2026-12-18",
@@ -17,6 +17,6 @@
  "weekly_close": 106.29,
  "weekly_sma26": 101.717,
  "weekly_signal": "WAIT",
- "live_date": "",
- "live_price": ""
+ "live_date": "2026-12-21",
+ "live_price": 106.298
 }
