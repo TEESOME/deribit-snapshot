@@ -1,11 +1,11 @@
 {
- "updated_utc": "2026-12-26 07:05",
- "date": "2026-12-26",
+ "updated_utc": "2026-12-27 07:05",
+ "date": "2026-12-27",
  "time_utc": "07:05",
- "bar_date": "2026-12-25",
+ "bar_date": "2026-12-26",
  "source": "binance_btcusdt",
- "close": 49907.1,
- "ret28_pct": -16.71,
+ "close": 49345.8,
+ "ret28_pct": -16.89,
  "er28": 0.22,
  "er_min": 0.3,
  "rv30_pct": 87.4,
@@ -16,5 +16,5 @@
  "target_btc": 0.0,
  "c_usd": 15000,
  "k": 0.15,
- "rebalance_day": 0
+ "rebalance_day": 1
 }
